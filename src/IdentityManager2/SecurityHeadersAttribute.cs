@@ -31,7 +31,15 @@ namespace IdentityManager2
                 }
 
                 // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy
-                const string csp = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src *;";
+                const string csp =
+                    "default-src 'self'; " +
+                    "script-src 'self'; " +
+                    "style-src 'self' 'unsafe-inline'; " +
+                    "img-src *; " +
+                    "object-src 'none'; " +
+                    "base-uri 'self'; " +
+                    "trusted-types TTSecPolicy; " +
+                    "require-trusted-types-for 'script';";
                 
                 // once for standards compliant browsers
                 if (!context.HttpContext.Response.Headers.ContainsKey("Content-Security-Policy"))

@@ -28,7 +28,6 @@
     <EmbeddedResource Include="Assets\Content\logo.png" />
     <EmbeddedResource Include="Assets\Content\rockman.png" />
     <EmbeddedResource Include="Assets\Scripts\Bundle.js" />
-    <EmbeddedResource Include="Assets\Templates\**" />
     <EmbeddedResource Include="Assets\Content\fonts\glyphicons-halflings-regular.svg" />
     <EmbeddedResource Include="Assets\Content\fonts\glyphicons-halflings-regular.eot" />
     <EmbeddedResource Include="Assets\Content\fonts\glyphicons-halflings-regular.ttf" />

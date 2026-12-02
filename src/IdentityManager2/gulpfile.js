@@ -14,13 +14,7 @@ const css = () => gulp.src('Assets/Content/Style.less')
 const js = () => gulp.src([
     'Assets/Scripts/Libs/jquery.min.js',
     'Assets/Scripts/Libs/bootstrap.min.js',
-    'Assets/Scripts/Libs/angular.min.js',
-    'Assets/Scripts/Libs/angular-route.min.js',
-    'Assets/Scripts/App/ttIdm.js',
-    'Assets/Scripts/App/ttIdmUI.js',
-    'Assets/Scripts/App/ttIdmUsers.js',
-    'Assets/Scripts/App/ttIdmRoles.js',
-    'Assets/Scripts/App/ttIdmApp.js'
+    'Assets/Scripts/App/idm.js'
 ])
     .pipe(concat('Assets/Scripts/Bundle.js'))
     .pipe(gulp.dest('.'));
