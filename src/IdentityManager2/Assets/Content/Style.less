@@ -175,55 +175,29 @@ img.logo-footer {
 .user-roles {
     padding-top: 10px;
 
-    .alert {
-        margin-top: 20px;
-    }
-
-    form {
+    .role-row {
         .line();
-        padding: 12px 15px;
-    }
-
-    .checkbox {
-        margin: 0;
-    }
-
-    label {
-        display: flex;
+        display: grid;
+        grid-template-columns: 24px 220px 1fr;
+        column-gap: 12px;
         align-items: center;
-        width: 100%;
-        min-height: 24px;
-        padding-left: 28px;
+        margin: 0;
+        padding: 12px 15px;
         font-weight: normal;
     }
 
-    input[type="checkbox"] {
-        margin-top: 5px;
-    }
-
-    .idm-role-name {
-        display: inline-block;
-        min-width: 220px;
-        margin-right: 24px;
-        font-weight: bold;
-        color: #222;
-    }
-
-    .idm-role-description {
-        color: #666;
-    }
+    input { margin: 0; }
+    strong { color: #222; }
+    span { color: #666; }
 }
 
 @media (max-width: 767px) {
-    .user-roles label {
-        align-items: flex-start;
-        flex-direction: column;
+    .user-roles .role-row {
+        grid-template-columns: 24px 1fr;
+        row-gap: 4px;
     }
 
-    .user-roles .idm-role-name {
-        min-width: 0;
-        margin: 0 0 4px;
-    }
+    .user-roles span { grid-column: 2; }
 }
 .modal-backdrop.show {
     opacity: .5;

@@ -50,6 +50,11 @@
 
     model.PathBase = normalizePathBase(model.PathBase);
 
+    /**
+     * Normalizes the application's URL path prefix.
+     * @param {string} value Configured path base.
+     * @returns {string} Normalized root-relative path base.
+     */
     function normalizePathBase(value) {
         if (typeof value !== "string") {
             return "";
@@ -63,6 +68,11 @@
         return "/" + trimmed.replace(/^\/+|\/+$/g, "");
     }
 
+    /**
+     * Escapes untrusted values before they enter generated HTML.
+     * @param {string|number|boolean|null|undefined} value Value to encode.
+     * @returns {string} HTML-escaped text.
+     */
     function escapeHtml(value) {
         return String(value === null || value === undefined ? "" : value)
             .replace(/&/g, "&amp;")
@@ -76,6 +86,12 @@
         return escapeHtml(value);
     }
 
+    /**
+     * Writes generated markup through the Trusted Types policy.
+     * @param {jQuery|Element} target DOM element or jQuery wrapper.
+     * @param {string} value Markup generated from escaped values.
+     * @returns {void}
+     */
     function setHtml(target, value) {
         const element = target instanceof window.jQuery ? target[0] : target;
         if (!element) {
@@ -92,6 +108,12 @@
         element.innerHTML = htmlPolicy ? htmlPolicy.createHTML(value) : value;
     }
 
+    /**
+     * Resolves a configured absolute navigation target safely.
+     * @param {string} path Configured navigation path.
+     * @param {string} fallback Same-origin fallback path.
+     * @returns {string} Safe absolute URL.
+     */
     function safeLocalUrl(path, fallback) {
         if (typeof path !== "string" || !path.trim()) {
             return fallback;
@@ -109,6 +131,12 @@
         }
     }
 
+    /**
+     * Resolves login/logout routes beneath the application path base.
+     * @param {string} path Configured authentication route.
+     * @param {string} fallback Same-origin fallback path.
+     * @returns {string} Safe mounted URL.
+     */
     function safeMountedUrl(path, fallback) {
         if (typeof path !== "string" || !path.trim()) {
             return fallback;
@@ -132,6 +160,11 @@
         }
     }
 
+    /**
+     * Validates API links before passing them to Fetch.
+     * @param {string} value API-provided URL.
+     * @returns {string} Validated same-origin URL.
+     */
     function safeRequestUrl(value) {
         let url;
         try {
@@ -160,6 +193,12 @@
             "</strong> " + escapeHtml(messages[0]) + "</div>";
     }
 
+    /**
+     * Extracts readable errors from supported API response formats.
+     * @param {object|string|string[]|null} data Parsed response body.
+     * @param {string} fallback Default error.
+     * @returns {string[]} User-facing error messages.
+     */
     function errorMessages(data, fallback) {
         if (!data) {
             return [fallback];
@@ -192,6 +231,11 @@
         return values.length ? values.map(String) : [fallback];
     }
 
+    /**
+     * Parses JSON or text responses without manufacturing an error for empty bodies.
+     * @param {Response} response Fetch response.
+     * @returns {Promise<object|string|null>} Parsed response body.
+     */
     async function parseResponse(response) {
         const text = await response.text();
         if (!text) {
@@ -205,6 +249,13 @@
         }
     }
 
+    /**
+     * Sends an API request with CSRF protection and one-time session refresh.
+     * @param {string} url Same-origin endpoint.
+     * @param {object} options Fetch options.
+     * @param {boolean} canRefresh Whether a 401 may trigger session refresh.
+     * @returns {Promise<object|string|null>} Parsed response body.
+     */
     async function request(url, options, canRefresh) {
         const requestUrl = safeRequestUrl(url);
         const settings = Object.assign({
@@ -258,6 +309,10 @@
         return data;
     }
 
+    /**
+     * Loads and caches IdentityManager endpoint metadata.
+     * @returns {Promise<object>} IdentityManager metadata resource.
+     */
     async function getApi() {
         if (api) {
             return api;
@@ -267,6 +322,11 @@
         return api;
     }
 
+    /**
+     * Replaces the main view and focuses its first available input.
+     * @param {string} html Generated TrustedHTML input.
+     * @returns {void}
+     */
     function setView(html) {
         setHtml(content, html);
         const focus = content.find("input[autofocus]")[0] || content.find("input:visible")[0];
@@ -286,6 +346,10 @@
         navigation.empty();
     }
 
+    /**
+     * Rebuilds the navbar from available endpoint metadata.
+     * @returns {void}
+     */
     function updateLayout() {
         const links = api && api.links ? api.links : {};
         const items = [];
@@ -325,6 +389,14 @@
             safeAttribute(href) + '" ' + (extra || "") + ">" + escapeHtml(label) + "</a></li>";
     }
 
+    /**
+     * Produces a hash-based route while encoding route parameters.
+     * @param {string} kind Resource type.
+     * @param {string} action Resource action.
+     * @param {string|number} value Optional resource identifier or filter.
+     * @param {number} page Optional one-based page number.
+     * @returns {string} Application hash route.
+     */
     function routeHash(kind, action, value, page) {
         let hash = "#/" + kind + "/" + action;
         if (value !== undefined && value !== null && value !== "") {
@@ -400,6 +472,13 @@
         };
     }
 
+    /**
+     * Renders and binds the paged user or role list.
+     * @param {"users"|"roles"} kind Resource type.
+     * @param {string} filter Search filter.
+     * @param {number|string} page One-based page number.
+     * @returns {Promise<void>}
+     */
     async function renderList(kind, filter, page) {
         const plural = kind === "users" ? "Users" : "Roles";
         setView(loadingHtml(plural));
@@ -479,6 +558,12 @@
         return prefix + "-" + index + "-" + String(meta.type || "property").replace(/[^A-Za-z0-9_-]/g, "_");
     }
 
+    /**
+     * Builds inputs for create forms from API property metadata.
+     * @param {object[]} properties Property descriptors.
+     * @param {string} prefix Input ID prefix.
+     * @returns {string} Generated form markup.
+     */
     function propertyFields(properties, prefix) {
         return properties.map(function (property, index) {
             const meta = property.meta;
@@ -511,6 +596,11 @@
         }).join("");
     }
 
+    /**
+     * Renders and binds user or role creation.
+     * @param {"users"|"roles"} kind Resource type.
+     * @returns {Promise<void>}
+     */
     async function renderCreate(kind) {
         const label = kind === "users" ? "User" : "Role";
         setView(loadingHtml("Create New " + label));
@@ -575,6 +665,12 @@
         }
     }
 
+    /**
+     * Builds an editor for one persisted property.
+     * @param {object} property Property resource.
+     * @param {number} index Property index.
+     * @returns {string} Generated editor markup.
+     */
     function propertyEditor(property, index) {
         const meta = property.meta;
         const id = inputId("edit", meta, index);
@@ -608,6 +704,12 @@
             '<button type="submit" class="btn btn-primary">Set</button></div></form>';
     }
 
+    /**
+     * Updates a user or role property through its API link.
+     * @param {object} property Property resource.
+     * @param {boolean|number|string} value New value.
+     * @returns {Promise<object|string|null>} Parsed update response.
+     */
     async function updateProperty(property, value) {
         return request(property.links.update, {
             method: "PUT",
@@ -616,6 +718,11 @@
         });
     }
 
+    /**
+     * Loads the user detail resource and renders its editor.
+     * @param {string} subject User subject.
+     * @returns {Promise<void>}
+     */
     async function renderUser(subject) {
         setView(loadingHtml("Edit User"));
         try {
@@ -627,6 +734,12 @@
         }
     }
 
+    /**
+     * Renders and binds all user property, role, claim, and delete controls.
+     * @param {object} user User detail resource.
+     * @param {object} feedback Optional success feedback.
+     * @returns {void}
+     */
     function drawUser(user, feedback) {
         const data = user.data;
         const properties = data.properties || [];
@@ -655,12 +768,11 @@
             '<div class="tab-pane ' + (activeTab === "roles" ? "active" : "") + '" id="user-roles">' +
                 (roles.length
                     ? '<div class="user-roles">' + roles.map(function (role, index) {
-                        return '<form class="idm-role-form" data-role-index="' + index +
-                            '"><div class="checkbox"><label for="role-' + index +
-                            '"><input type="checkbox" id="role-' + index + '" name="data"' +
-                            (role.data ? " checked" : "") + '><span class="idm-role-name">' +
-                            escapeHtml(role.meta.type) + '</span><span class="idm-role-description">' +
-                            escapeHtml(role.meta.description) + "</span></label></div></form>";
+                        return '<label class="idm-role-form role-row" for="role-' + index +
+                            '" data-role-index="' + index + '"><input type="checkbox" id="role-' + index +
+                            '" name="data"' + (role.data ? " checked" : "") + '><strong>' +
+                            escapeHtml(role.meta.type) + "</strong><span>" +
+                            escapeHtml(role.meta.description) + "</span></label>";
                     }).join("") + "</div>"
                     : '<div class="row user-noroles"><div class="col-sm-8"><div class="alert alert-info"><p>No Roles For User</p></div></div></div>') +
             "</div>" +
@@ -742,7 +854,7 @@
         });
 
         content.on("change.idm-user", ".idm-role-form input", async function () {
-            const index = Number($(this).closest("form").attr("data-role-index"));
+            const index = Number($(this).closest(".idm-role-form").attr("data-role-index"));
             const role = roles[index];
             try {
                 await request(this.checked ? role.links.add : role.links.remove, { method: this.checked ? "POST" : "DELETE" });
@@ -789,12 +901,23 @@
         });
     }
 
+    /**
+     * Reloads a user after a successful mutation.
+     * @param {string} subject User subject.
+     * @param {string} message Success message.
+     * @returns {Promise<void>}
+     */
     async function reloadUser(subject, message) {
         const metadata = await getApi();
         const user = await request(metadata.links.users + "/" + encodeURIComponent(subject), { method: "GET" });
         drawUser(user, { text: message, type: "success" });
     }
 
+    /**
+     * Loads the role detail resource and renders its editor.
+     * @param {string} subject Role subject.
+     * @returns {Promise<void>}
+     */
     async function renderRole(subject) {
         setView(loadingHtml("Edit Role"));
         try {
@@ -806,6 +929,12 @@
         }
     }
 
+    /**
+     * Renders and binds role property and delete controls.
+     * @param {object} role Role detail resource.
+     * @param {object} feedback Optional success feedback.
+     * @returns {void}
+     */
     function drawRole(role, feedback) {
         const data = role.data;
         const properties = data.properties || [];
@@ -920,10 +1049,20 @@
         }
     }
 
+    /**
+     * Displays application-level feedback inside the current view.
+     * @param {string|string[]} text Feedback or errors.
+     * @param {string} type Bootstrap alert type.
+     * @returns {void}
+     */
     function showFeedback(text, type) {
         setHtml($("#idm-feedback"), messageHtml(text, type));
     }
 
+    /**
+     * Renders the welcome view and optional login action.
+     * @returns {void}
+     */
     function renderHome() {
         setView(
             '<div class="jumbotron"><h1><img class="logo" src="' +
@@ -939,6 +1078,10 @@
         }
     }
 
+    /**
+     * Parses the current hash route into decoded segments.
+     * @returns {string[]} Route segments.
+     */
     function routeParts() {
         const raw = window.location.hash.replace(/^#\/?/, "");
         if (!raw) {
@@ -956,6 +1099,10 @@
         });
     }
 
+    /**
+     * Dispatches the current hash route to the matching view.
+     * @returns {Promise<void>}
+     */
     async function route() {
         content.off(".idm-user").off(".idm-role");
         const parts = routeParts();
@@ -995,6 +1142,10 @@
         window.location.hash = "#/";
     }
 
+    /**
+     * Initializes metadata-driven navigation and the active route.
+     * @returns {Promise<void>}
+     */
     async function initialize() {
         if (policyError) {
             throw new Error("Unable to initialize the IdentityManager Trusted Types policy.", { cause: policyError });

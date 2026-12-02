@@ -99,7 +99,7 @@ namespace IdentityManager2.Api.Controllers
                     return Created(url, resource);
                 }
 
-                ModelState.AddModelError("", errors.ToString());
+                ModelState.AddErrors(result);
             }
 
             return BadRequest(ModelState.ToError());

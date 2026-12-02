@@ -86,12 +86,10 @@ namespace IdentityManager2.Api.Controllers
                     return Created(url, resource);
                 }
 
-                ModelState.AddModelError("errors", result.Errors.Aggregate((workingSentence, next) => workingSentence + " " + next));
-                if (result.Errors.Count > 0)
-                    return BadRequest(ModelState);
+                ModelState.AddErrors(result);
             }
 
-            return BadRequest(400);
+            return BadRequest(ModelState.ToError());
         }
 
         [HttpGet("{subject}", Name = IdentityManagerConstants.RouteNames.GetUser)]
