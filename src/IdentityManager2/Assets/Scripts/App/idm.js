@@ -7,6 +7,8 @@
     const navigation = $("#idm-navigation");
     let model = {};
     let api = null;
+    let apiPromise = null;
+    let viewSequence = 0;
     let refreshRequest = null;
     let policyError = null;
     let htmlPolicy = null;
@@ -100,6 +102,19 @@
         element.innerHTML = htmlPolicy ? htmlPolicy.createHTML(value) : value;
     }
 
+    function sameOriginUrl(candidate, fallback) {
+        try {
+            const url = new URL(candidate, window.location.origin);
+            if (url.origin === window.location.origin &&
+                (url.protocol === "http:" || url.protocol === "https:")) {
+                return url.toString();
+            }
+        } catch {
+            // Fall through to the caller's safe fallback.
+        }
+        return fallback;
+    }
+
     /**
      * Resolves a configured absolute navigation target safely.
      * @param {string} path Configured navigation path.
@@ -112,15 +127,7 @@
         }
 
         const candidate = path.charAt(0) === "/" ? path : model.PathBase + "/" + path.replace(/^\/+/, "");
-        try {
-            const url = new URL(candidate, window.location.origin);
-            if (url.origin !== window.location.origin || (url.protocol !== "http:" && url.protocol !== "https:")) {
-                return fallback;
-            }
-            return url.toString();
-        } catch {
-            return fallback;
-        }
+        return sameOriginUrl(candidate, fallback);
     }
 
     /**
@@ -141,15 +148,7 @@
             ? (isAlreadyMounted ? normalizedPath : model.PathBase + normalizedPath)
             : model.PathBase + "/" + normalizedPath.replace(/^\/+/, "");
 
-        try {
-            const url = new URL(candidate, window.location.origin);
-            if (url.origin !== window.location.origin || (url.protocol !== "http:" && url.protocol !== "https:")) {
-                return fallback;
-            }
-            return url.toString();
-        } catch {
-            return fallback;
-        }
+        return sameOriginUrl(candidate, fallback);
     }
 
     /**
@@ -306,12 +305,18 @@
      * @returns {Promise<object>} IdentityManager metadata resource.
      */
     async function getApi() {
-        if (api) {
-            return api;
+        if (api) return api;
+        if (!apiPromise) {
+            apiPromise = request(model.PathBase + "/api", { method: "GET" })
+                .then(function (result) {
+                    api = result;
+                    return result;
+                })
+                .finally(function () {
+                    apiPromise = null;
+                });
         }
-
-        api = await request(model.PathBase + "/api", { method: "GET" });
-        return api;
+        return apiPromise;
     }
 
     /**
@@ -334,6 +339,7 @@
 
     function resetLayout() {
         api = null;
+        apiPromise = null;
         $("#idm-username").text("");
         navigation.empty();
     }
@@ -391,15 +397,16 @@
      */
     function routeHash(kind, action, value, page) {
         let hash = "#/" + kind + "/" + action;
+
         if (value !== undefined && value !== null && value !== "") {
             hash += "/" + encodeURIComponent(String(value));
-        }
-        if (page !== undefined && page !== null && page > 1) {
-            if (!value) {
-                hash += "/";
+            if (page !== undefined && page !== null && Number(page) > 1) {
+                hash += "/" + encodeURIComponent(String(Math.max(1, Number(page))));
             }
+        } else if (page !== undefined && page !== null && page > 1) {
             hash += "/" + encodeURIComponent(String(page));
         }
+
         return hash;
     }
 
@@ -421,7 +428,6 @@
             return { text: String(text), page: page, enabled: enabled, current: current };
         };
         const totalButtons = 7;
-        const pageSkip = 10;
         let start = 1;
 
         if (pager.currentPage > Math.floor(totalButtons / 2)) {
@@ -436,31 +442,32 @@
             start = end - totalButtons + 1;
         }
 
-        const previous = Math.max(1, pager.currentPage - pageSkip);
-        const next = Math.min(pager.totalPages, pager.currentPage + pageSkip);
+        const previous = Math.max(1, pager.currentPage - 1);
+        const next = Math.min(pager.totalPages, pager.currentPage + 1);
         const result = [
-            button("«", 1, end > totalButtons),
-            button("‹", previous, end > totalButtons)
+            button("«", 1, pager.currentPage > 1),
+            button("‹", previous, pager.currentPage > 1)
         ];
 
         for (let index = start; index <= end; index += 1) {
             result.push(button(index, index, true, index === pager.currentPage));
         }
 
-        result.push(button("›", next, end < pager.totalPages));
-        result.push(button("»", pager.totalPages, end < pager.totalPages));
+        result.push(button("›", next, pager.currentPage < pager.totalPages));
+        result.push(button("»", pager.totalPages, pager.currentPage < pager.totalPages));
         return result;
     }
 
     function createPager(result) {
         const totalPages = Math.max(1, Math.ceil(result.total / pageSize));
+        const requestedPage = Math.floor(result.start / pageSize) + 1;
         return {
             start: result.start,
             count: result.count,
             total: result.total,
             filter: result.filter,
             totalPages: totalPages,
-            currentPage: result.start / pageSize + 1
+            currentPage: Math.min(totalPages, Math.max(1, requestedPage))
         };
     }
 
@@ -472,13 +479,16 @@
      * @returns {Promise<void>}
      */
     async function renderList(kind, filter, page) {
+        const sequence = ++viewSequence;
         const plural = kind === "users" ? "Users" : "Roles";
         setView(loadingHtml(plural));
 
         try {
             const metadata = await getApi();
+            if (sequence !== viewSequence) return;
             const endpoint = metadata.links[kind];
-            const currentPage = Math.max(1, Number.parseInt(page || "1", 10) || 1);
+            const parsedPage = Number.parseInt(page || "1", 10);
+            const currentPage = Number.isFinite(parsedPage) ? Math.max(1, parsedPage) : 1;
             const url = new URL(endpoint, window.location.origin);
             if (filter) {
                 url.searchParams.set("filter", filter);
@@ -486,6 +496,7 @@
             url.searchParams.set("start", String((currentPage - 1) * pageSize));
             url.searchParams.set("count", String(pageSize));
             const result = await request(url.toString(), { method: "GET" });
+            if (sequence !== viewSequence) return;
             const data = result.data;
             const items = data.items || [];
             const pager = items.length || data.total ? createPager(data) : null;
@@ -525,11 +536,6 @@
                     : "");
 
             setView(html);
-            $("#idm-search").on("submit", function (event) {
-                event.preventDefault();
-                const value = $("#filter").val().trim();
-                window.location.hash = routeHash(kind, "list", value);
-            });
         } catch (error) {
             setView('<div class="page-header"><h1>' + plural + "</h1></div>" +
                 messageHtml(error.message || "Error getting " + plural.toLowerCase(), "danger"));
@@ -594,11 +600,13 @@
      * @returns {Promise<void>}
      */
     async function renderCreate(kind) {
+        const sequence = ++viewSequence;
         const label = kind === "users" ? "User" : "Role";
         setView(loadingHtml("Create New " + label));
 
         try {
             const metadata = await getApi();
+            if (sequence !== viewSequence) return;
             const linkName = kind === "users" ? "createUser" : "createRole";
             const createLink = metadata.links[linkName];
             if (!createLink) {
@@ -716,10 +724,13 @@
      * @returns {Promise<void>}
      */
     async function renderUser(subject) {
+        const sequence = ++viewSequence;
         setView(loadingHtml("Edit User"));
         try {
             const metadata = await getApi();
+            if (sequence !== viewSequence) return;
             const user = await request(metadata.links.users + "/" + encodeURIComponent(subject), { method: "GET" });
+            if (sequence !== viewSequence) return;
             drawUser(user);
         } catch (error) {
             setView('<div class="page-header"><h1>Edit User</h1></div>' + messageHtml(error.message, "danger"));
@@ -820,7 +831,7 @@
                 const value = field.type === "checkbox" ? field.checked : field.value;
                 const property = properties[index];
                 await updateProperty(property, value);
-                await reloadUser(data.subject, properties[index].meta.name +
+                await reloadDetail("users", data.subject, properties[index].meta.name +
                     (Number(properties[index].meta.dataType) === 1 ? " Changed" : " Changed to: " + value));
             } catch (error) {
                 showFeedback(error.message, "danger");
@@ -838,7 +849,7 @@
             const index = Number(form.attr("data-property-index"));
             try {
                 await updateProperty(properties[index], this.checked);
-                await reloadUser(data.subject, properties[index].meta.name + " Changed to: " + this.checked);
+                await reloadDetail("users", data.subject, properties[index].meta.name + " Changed to: " + this.checked);
             } catch (error) {
                 $(this).prop("checked", !this.checked);
                 showFeedback(error.message, "danger");
@@ -850,7 +861,7 @@
             const role = roles[index];
             try {
                 await request(this.checked ? role.links.add : role.links.remove, { method: this.checked ? "POST" : "DELETE" });
-                await reloadUser(data.subject, (this.checked ? "Role Added : " : "Role Removed : ") + role.meta.type);
+                await reloadDetail("users", data.subject, (this.checked ? "Role Added : " : "Role Removed : ") + role.meta.type);
             } catch (error) {
                 $(this).prop("checked", !this.checked);
                 showFeedback(error.message, "danger");
@@ -862,7 +873,7 @@
             const claim = { type: $("#claim-type").val(), value: $("#claim-value").val() };
             try {
                 await request(data.claims.links.create, { method: "POST", body: claim });
-                await reloadUser(data.subject, "Claim Added : " + claim.type + ", " + claim.value);
+                await reloadDetail("users", data.subject, "Claim Added : " + claim.type + ", " + claim.value);
             } catch (error) {
                 showFeedback(error.message, "danger");
             }
@@ -872,7 +883,7 @@
             const claim = claims[Number($(this).attr("data-claim-index"))];
             try {
                 await request(claim.links.delete, { method: "DELETE" });
-                await reloadUser(data.subject, "Claim Removed : " + claim.data.type + ", " + claim.data.value);
+                await reloadDetail("users", data.subject, "Claim Removed : " + claim.data.type + ", " + claim.data.value);
             } catch (error) {
                 showFeedback(error.message, "danger");
             }
@@ -894,15 +905,18 @@
     }
 
     /**
-     * Reloads a user after a successful mutation.
-     * @param {string} subject User subject.
-     * @param {string} message Success message.
+     * Reloads a user or role detail after a successful mutation.
+     * @param {"users"|"roles"} kind Resource type.
+     * @param {string} subject Resource subject.
+     * @param {string} message Success feedback.
      * @returns {Promise<void>}
      */
-    async function reloadUser(subject, message) {
+    async function reloadDetail(kind, subject, message) {
         const metadata = await getApi();
-        const user = await request(metadata.links.users + "/" + encodeURIComponent(subject), { method: "GET" });
-        drawUser(user, { text: message, type: "success" });
+        const detail = await request(metadata.links[kind] + "/" + encodeURIComponent(subject), { method: "GET" });
+        const feedback = { text: message, type: "success" };
+        if (kind === "users") drawUser(detail, feedback);
+        else drawRole(detail, feedback);
     }
 
     /**
@@ -911,10 +925,13 @@
      * @returns {Promise<void>}
      */
     async function renderRole(subject) {
+        const sequence = ++viewSequence;
         setView(loadingHtml("Edit Role"));
         try {
             const metadata = await getApi();
+            if (sequence !== viewSequence) return;
             const role = await request(metadata.links.roles + "/" + encodeURIComponent(subject), { method: "GET" });
+            if (sequence !== viewSequence) return;
             drawRole(role);
         } catch (error) {
             setView('<div class="page-header"><h1>Edit Role</h1></div>' + messageHtml(error.message, "danger"));
@@ -967,13 +984,8 @@
             try {
                 const value = field.type === "checkbox" ? field.checked : field.value;
                 await updateProperty(properties[index], value);
-                const metadata = await getApi();
-                const updated = await request(metadata.links.roles + "/" + encodeURIComponent(data.subject), { method: "GET" });
-                drawRole(updated, {
-                    text: properties[index].meta.name +
-                        (Number(properties[index].meta.dataType) === 1 ? " Changed" : " Changed to: " + value),
-                    type: "success"
-                });
+                await reloadDetail("roles", data.subject, properties[index].meta.name +
+                    (Number(properties[index].meta.dataType) === 1 ? " Changed" : " Changed to: " + value));
             } catch (error) {
                 showFeedback(error.message, "danger");
             }
@@ -986,11 +998,7 @@
             const index = Number($(this).closest("form").attr("data-property-index"));
             try {
                 await updateProperty(properties[index], this.checked);
-                const metadata = await getApi();
-                drawRole(await request(metadata.links.roles + "/" + encodeURIComponent(data.subject), { method: "GET" }), {
-                    text: properties[index].meta.name + " Changed to: " + this.checked,
-                    type: "success"
-                });
+                await reloadDetail("roles", data.subject, properties[index].meta.name + " Changed to: " + this.checked);
             } catch (error) {
                 $(this).prop("checked", !this.checked);
                 showFeedback(error.message, "danger");
@@ -1080,9 +1088,7 @@
             return [];
         }
 
-        return raw.split("/").filter(function (part, index) {
-            return part || index === 2;
-        }).map(function (part) {
+        return raw.split("/").map(function (part) {
             try {
                 return decodeURIComponent(part);
             } catch {
@@ -1096,6 +1102,7 @@
      * @returns {Promise<void>}
      */
     async function route() {
+        viewSequence += 1;
         content.off(".idm-user").off(".idm-role");
         const parts = routeParts();
         if (!parts.length || (parts.length === 1 && parts[0] === "")) {
@@ -1111,8 +1118,10 @@
         }
 
         if (action === "list") {
-            const filter = parts[2] || "";
-            const page = parts[3] || 1;
+            const second = parts[2] || "";
+            const isPageOnly = parts.length === 3 && /^\d+$/.test(second);
+            const filter = isPageOnly ? "" : second;
+            const page = isPageOnly ? second : (parts[3] || 1);
             await renderList(kind, filter, page);
             return;
         }
@@ -1142,6 +1151,17 @@
         if (policyError) {
             throw new Error("Unable to initialize the IdentityManager Trusted Types policy.", { cause: policyError });
         }
+
+        content.on("click.idm-pager", ".pagination li.disabled a", function (event) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        });
+        content.on("submit.idm-search", "#idm-search", function (event) {
+            event.preventDefault();
+            const kind = window.location.hash.indexOf("/roles/") >= 0 ? "roles" : "users";
+            const value = $(this).find("#filter").val().trim();
+            window.location.hash = routeHash(kind, "list", value, 1);
+        });
 
         $("#idm-title-link").attr(
             "href",
