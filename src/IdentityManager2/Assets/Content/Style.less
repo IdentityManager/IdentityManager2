@@ -65,9 +65,9 @@ img.logo-footer {
     }
 }
 
-.center-block.pagination {
-    //width:300px;
-}
+// .center-block.pagination {
+//     //width:300px;
+// }
 
 .pager-text {
     margin-top: 26px;
@@ -96,9 +96,9 @@ img.logo-footer {
         top: 15px;
     }
 
-    .subject {
-        //color: @gray-light;
-    }
+    // .subject {
+    //     //color: @gray-light;
+    // }
 }
 
 @-moz-keyframes pulse {
@@ -163,10 +163,6 @@ img.logo-footer {
     width: 60px;
 }
 
-.ng-hide {
-    display: none !important;
-}
-
 .form-group label input[type="checkbox"] {
     position: absolute;
     left: 155px;
@@ -177,24 +173,32 @@ img.logo-footer {
 }
 
 .user-roles {
-    .alert {
-        margin-top: 20px;
-    }
+    padding-top: 10px;
 
-    form {
+    .role-row {
         .line();
+        display: grid;
+        grid-template-columns: 24px 220px 1fr;
+        column-gap: 12px;
+        align-items: center;
+        margin: 0;
+        padding: 12px 15px;
+        font-weight: normal;
     }
 
-    input {
-        margin-left: 40px;
-        margin-right: 30px;
+    input { margin: 0; }
+    strong { color: #222; }
+    span { color: #666; }
+}
+
+@media (max-width: 767px) {
+    .user-roles .role-row {
+        grid-template-columns: 24px 1fr;
+        row-gap: 4px;
     }
 
-    label {
-        display: inline-block;
-        width: 200px;
-    }
-
-    span {
-    }
+    .user-roles span { grid-column: 2; }
+}
+.modal-backdrop.show {
+    opacity: .5;
 }

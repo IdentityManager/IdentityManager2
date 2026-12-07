@@ -12,15 +12,40 @@
     <link rel="icon" type="image/x-icon" href="@Model.PathBase/assets/Content.favicon.ico" />
     <link rel="shortcut icon" type="image/x-icon" href="@Model.PathBase/assets/Content.favicon.ico" />
 </head>
-<body lang="en" ng-app="ttIdmApp" ng-csp ng-controller="LayoutCtrl" ng-cloak>
+<body lang="en">
+    @Html.AntiForgeryToken()
 
-    <div ng-include="'@Model.PathBase/assets/Templates.navbar.html'"></div>
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="navbar-header">
+            <a id="idm-title-link" href="#" class="navbar-brand">
+                <img src="@Model.PathBase/assets/Content.logo.png" class="logo-banner" alt="">
+                IdentityManager 2
+            </a>
+            <button type="button" class="navbar-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#nav" aria-expanded="false">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+            </button>
+        </div>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul id="idm-navigation" class="nav navbar-nav"></ul>
+            <span id="idm-username" class="navbar-text pull-right"></span>
+        </div>
+    </nav>
 
-    <div class="container" ng-cloak>
-        <ng-view tt-focus></ng-view>
-    </div>
+    <main id="idm-content" class="container" aria-live="polite"></main>
 
-    <div ng-include="'@Model.PathBase/assets/Templates.footer.html'"></div>
+    <footer class="footer">
+        <div class="navbar navbar-inverse">
+            <div class="navbar-header">
+                <a href="https://www.identityserver.com" class="navbar-brand" target="_blank" rel="noopener noreferrer">
+                    <img src="@Model.PathBase/assets/Content.rockman.png" class="logo-banner" alt="RSK">
+                    Developed and maintained by Rock Solid Knowledge
+                </a>
+            </div>
+        </div>
+    </footer>
 
     <script id="model" type="application/json">
         @Html.Raw(Model.Model)

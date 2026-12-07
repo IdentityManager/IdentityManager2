@@ -12,6 +12,7 @@ namespace IdentityManager2.Api.Controllers
 {
     [SecurityHeaders]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Authorize(IdentityManagerConstants.IdMgrAuthPolicy)]
     public class PageController : Controller
     {
         private readonly IdentityManagerOptions config;
@@ -32,8 +33,11 @@ namespace IdentityManager2.Api.Controllers
                 Model = JsonSerializer.Serialize(new PageModelParams
                 {
                     PathBase = Request.PathBase,
-                    ShowLoginButton = !authResult.Succeeded
-                })
+                    ShowLoginButton = !authResult.Succeeded,
+                    TitleNavBarLinkTarget = this.config.TitleNavBarLinkTarget,
+                    LoginPath = this.config.SecurityConfiguration.LoginPath,
+                    LogoutPath = this.config.SecurityConfiguration.LogoutPath
+                }, PageModelParams_Context.Default.PageModelParams)
             });
         }
 
@@ -53,7 +57,6 @@ namespace IdentityManager2.Api.Controllers
         }
 
         [HttpGet]
-        [AllowAnonymous]
         [Route("api/login/refresh")]
         public async Task<IActionResult> Refresh()
         {
@@ -68,7 +71,6 @@ namespace IdentityManager2.Api.Controllers
         }
 
         [HttpGet]
-        [AllowAnonymous]
         [Route("api/logout", Name = IdentityManagerConstants.RouteNames.Logout)]
         public async Task<IActionResult> Logout()
         {

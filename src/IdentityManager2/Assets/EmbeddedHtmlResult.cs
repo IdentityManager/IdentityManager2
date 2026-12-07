@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using IdentityManager2.Api.Models;
@@ -8,17 +9,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IdentityManager2.Assets
 {
+    [RequiresUnreferencedCode("Calls System.ComponentModel.TypeDescriptor.GetProperties(Object)")]
     internal class EmbeddedHtmlResult : IActionResult
     {
         private readonly string path;
         private readonly string file;
-        private readonly SecurityConfiguration securityConfiguration;
+        private readonly IdentityManagerOptions options;
 
-        public EmbeddedHtmlResult(PathString pathBase, string file, SecurityConfiguration securityConfiguration)
+        public EmbeddedHtmlResult(PathString pathBase, string file, IdentityManagerOptions options)
         {
             path = pathBase.Value;
             this.file = file;
-            this.securityConfiguration = securityConfiguration;
+            this.options = options;
         }
 
         public async Task ExecuteResultAsync(ActionContext context)
@@ -30,8 +32,11 @@ namespace IdentityManager2.Assets
                     model = JsonSerializer.Serialize(new PageModelParams
                     {
                         PathBase = path,
-                        ShowLoginButton = securityConfiguration.ShowLoginButton
-                    })
+                        ShowLoginButton = options.SecurityConfiguration.ShowLoginButton,
+                        TitleNavBarLinkTarget = this.options.TitleNavBarLinkTarget,
+                        LoginPath = this.options.SecurityConfiguration.LoginPath,
+                        LogoutPath = this.options.SecurityConfiguration.LogoutPath
+                    }, PageModelParams_Context.Default.PageModelParams)
                 });
 
             context.HttpContext.Response.ContentType = "text/html";
