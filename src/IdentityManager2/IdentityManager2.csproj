@@ -1,10 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
     <Description>IdentityManager is an user management tool for ASP.NET Core. Maintained by Rock Solid Knowledge.</Description>
-    <VersionPrefix>1.0.1</VersionPrefix>
+    <VersionPrefix>1.0.2</VersionPrefix>
     <Authors>Scott Brady</Authors>
     <AssemblyName>IdentityManager2</AssemblyName>
     <PackageId>IdentityManager2</PackageId>
@@ -15,6 +15,11 @@
     <!--<GenerateDocumentationFile>true</GenerateDocumentationFile>-->
     <!--<PublishTrimmed>true</PublishTrimmed>
     <TrimMode>partial</TrimMode>-->
+
+    <!-- Suppress obsolete-API warnings in auto-generated JSON source-generator files (SYSLIB0026/27/28 for X509Certificate2/PublicKey).
+         The System.Text.Json source generator transitively includes X509Certificate2/PublicKey in its generated serializers because
+         ASP.NET Core identity types indirectly reference them. The generated .g.cs files cannot be edited. -->
+    <NoWarn>$(NoWarn);SYSLIB0026;SYSLIB0027;SYSLIB0028</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,7 +28,6 @@
     <EmbeddedResource Include="Assets\Content\logo.png" />
     <EmbeddedResource Include="Assets\Content\rockman.png" />
     <EmbeddedResource Include="Assets\Scripts\Bundle.js" />
-    <EmbeddedResource Include="Assets\Templates\**" />
     <EmbeddedResource Include="Assets\Content\fonts\glyphicons-halflings-regular.svg" />
     <EmbeddedResource Include="Assets\Content\fonts\glyphicons-halflings-regular.eot" />
     <EmbeddedResource Include="Assets\Content\fonts\glyphicons-halflings-regular.ttf" />

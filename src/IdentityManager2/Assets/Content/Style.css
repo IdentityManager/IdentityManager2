@@ -118,9 +118,6 @@ img.logo-footer {
 .line .btn {
   width: 60px;
 }
-.ng-hide {
-  display: none !important;
-}
 .form-group label input[type="checkbox"] {
   position: absolute;
   left: 155px;
@@ -128,20 +125,37 @@ img.logo-footer {
 .user-noroles {
   margin-top: 20px;
 }
-.user-roles .alert {
-  margin-top: 20px;
+.user-roles {
+  padding-top: 10px;
 }
-.user-roles form {
+.user-roles .role-row {
   padding: 10px 0;
   border-bottom: 1px solid #eeeeee;
+  display: grid;
+  grid-template-columns: 24px 220px 1fr;
+  column-gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 12px 15px;
+  font-weight: normal;
 }
 .user-roles input {
-  margin-left: 40px;
-  margin-right: 30px;
+  margin: 0;
 }
-.user-roles label {
-  display: inline-block;
-  width: 200px;
+.user-roles strong {
+  color: #222;
+}
+.user-roles span {
+  color: #666;
+}
+@media (max-width: 767px) {
+  .user-roles .role-row {
+    grid-template-columns: 24px 1fr;
+    row-gap: 4px;
+  }
+  .user-roles span {
+    grid-column: 2;
+  }
 }
 .modal-backdrop.show {
   opacity: 0.5;
